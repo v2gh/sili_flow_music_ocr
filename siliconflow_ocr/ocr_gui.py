@@ -8,7 +8,7 @@ import threading
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import Qt, QTimer, pyqtSignal
+from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QIcon, QImage, QKeySequence, QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
@@ -59,6 +59,7 @@ class OcrGui(QMainWindow):
         self.prompt_input = QLineEdit(DEFAULT_PROMPT)
         self.preview_label = QLabel("Paste an image with Ctrl+V")
         self.result_text = QPlainTextEdit()
+        self.result_text.setReadOnly(True)
         self.paste_button = QPushButton("Paste Image")
         self.open_button = QPushButton("Open Image")
         self.recognize_button = QPushButton("Recognize")
@@ -67,6 +68,7 @@ class OcrGui(QMainWindow):
 
         self._build_ui()
         self._wire_events()
+        QApplication.instance().installEventFilter(self)
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -120,7 +122,16 @@ class OcrGui(QMainWindow):
         self.ocr_finished.connect(self._show_result)
         self.ocr_failed.connect(self._show_error)
         self.progress_timer.timeout.connect(self._update_progress)
-        QShortcut(QKeySequence.Paste, self, activated=self.paste_image)
+        shortcut = QShortcut(QKeySequence.Paste, self, activated=self.paste_image)
+        shortcut.setContext(Qt.ApplicationShortcut)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.KeyPress and self.isActiveWindow():
+            is_paste = event.matches(QKeySequence.Paste)
+            if is_paste:
+                self.paste_image()
+                return True
+        return super().eventFilter(obj, event)
 
     def paste_image(self) -> None:
         clipboard = QApplication.clipboard()
