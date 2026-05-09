@@ -7,10 +7,26 @@
 
 ## 配置
 
+Linux/macOS:
+
 ```bash
 cp .env.example .env
 export SILICON_API_TOKEN=你的硅基流动 API Key
 export SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+```
+
+Windows PowerShell:
+
+```powershell
+$env:SILICON_API_TOKEN="你的硅基流动 API Key"
+$env:SILICONFLOW_BASE_URL="https://api.siliconflow.cn/v1"
+```
+
+Windows 永久写入用户环境变量：
+
+```powershell
+setx SILICON_API_TOKEN "你的硅基流动 API Key"
+setx SILICONFLOW_BASE_URL "https://api.siliconflow.cn/v1"
 ```
 
 默认模型：
@@ -38,10 +54,20 @@ env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
 
 也可以安装成本地命令：
 
+Linux/macOS:
+
 ```bash
 python3 -m pip install -e .
 ocr image ./score.jpg
 ocr audio ./sample.wav
+```
+
+Windows PowerShell:
+
+```powershell
+python -m pip install -e .
+ocr image .\score.jpg
+ocr audio .\sample.wav
 ```
 
 ## 代码调用
@@ -88,6 +114,8 @@ print(transcript)
 
 ## 测试脚本
 
+`scripts/*.sh` 是 Linux/macOS shell 脚本。Windows 下建议直接使用 `ocr`、`ocr-gui` 或 Python API；如果一定要运行 shell 脚本，需要 Git Bash、WSL 或类似环境。
+
 端到端测试 CLI：
 
 ```bash
@@ -112,8 +140,17 @@ bash scripts/test_python_api.sh
 
 启动桌面工具：
 
+Linux/macOS:
+
 ```bash
 bash scripts/run_ocr_gui.sh
+```
+
+Windows PowerShell:
+
+```powershell
+python -m pip install -e .
+ocr-gui
 ```
 
 使用方式：
@@ -131,10 +168,26 @@ GUI 性能相关环境变量：
 
 也可以安装后直接运行：
 
+Linux/macOS:
+
 ```bash
 python3 -m pip install -e .
 ocr-gui
 ```
+
+Windows 下如果 `ocr-gui` 命令找不到，通常是 Python 用户脚本目录没有加入 `PATH`。可以先用模块方式启动：
+
+```powershell
+python -m siliconflow_ocr.ocr_gui
+```
+
+或把类似下面的目录加入 `PATH`，具体路径以 `python -m site --user-base` 输出为准：
+
+```powershell
+%APPDATA%\Python\Python310\Scripts
+```
+
+Windows GUI 支持从系统剪贴板直接读取截图或复制的图片；`Open Image` 也可用于选择本地图片文件。
 
 ## 常见参数
 
