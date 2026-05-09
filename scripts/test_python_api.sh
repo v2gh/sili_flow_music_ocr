@@ -23,7 +23,6 @@ from siliconflow_ocr import recognize_image, transcribe_audio
 
 image_result = recognize_image(
     "samples/test_ocr.png",
-    prompt="<image>\nExtract all readable text. Preserve the original order, line breaks, and punctuation. Do not add explanations.",
 )
 audio_result = transcribe_audio("samples/test_audio.wav")
 

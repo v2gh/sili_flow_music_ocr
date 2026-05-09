@@ -199,6 +199,7 @@ class OcrGui(QMainWindow):
                 prompt=prompt,
                 model=model.strip() or None,
                 max_tokens=int(os.getenv("SILICONFLOW_GUI_MAX_TOKENS", str(DEFAULT_GUI_MAX_TOKENS))),
+                temperature=0.0,
             )
         except Exception as exc:
             self.ocr_failed.emit(request_id, str(exc), time.monotonic() - started_at)

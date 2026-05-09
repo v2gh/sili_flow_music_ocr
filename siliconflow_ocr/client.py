@@ -5,16 +5,22 @@ import json
 import mimetypes
 import os
 import uuid
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from PIL import Image, ImageOps
+
 
 DEFAULT_BASE_URL = "https://api.siliconflow.cn/v1"
 DEFAULT_VISION_MODEL = "deepseek-ai/DeepSeek-OCR"
 DEFAULT_AUDIO_MODEL = "FunAudioLLM/SenseVoiceSmall"
-DEFAULT_IMAGE_PROMPT = "请提取图片中的所有可读文字，尽量保持原始顺序、换行和标点；不要添加额外解释。"
+DEFAULT_IMAGE_PROMPT = "<image>\nFree OCR."
+MIN_OCR_IMAGE_HEIGHT = 256
+TARGET_THIN_IMAGE_HEIGHT = 192
+MAX_PREPROCESSED_IMAGE_WIDTH = 4096
 
 
 class SiliconFlowError(RuntimeError):
@@ -42,6 +48,7 @@ class SiliconFlowClient:
         model: str | None = None,
         detail: str = "high",
         max_tokens: int = 2048,
+        temperature: float = 0.0,
     ) -> str:
         """Recognize an image from a local path or URL using SiliconFlow VLM chat completions."""
 
@@ -58,6 +65,7 @@ class SiliconFlowClient:
                 }
             ],
             "max_tokens": max_tokens,
+            "temperature": temperature,
         }
         data = self._post_json("/chat/completions", payload)
         return _extract_chat_content(data)
@@ -146,7 +154,9 @@ class SiliconFlowClient:
         mime_type, _ = mimetypes.guess_type(path.name)
         if not mime_type or not mime_type.startswith("image/"):
             mime_type = "image/jpeg"
-        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+        image_bytes = path.read_bytes()
+        image_bytes, mime_type = _preprocess_image_for_ocr(image_bytes, mime_type)
+        encoded = base64.b64encode(image_bytes).decode("ascii")
         return f"data:{mime_type};base64,{encoded}"
 
 
@@ -158,6 +168,42 @@ def _extract_chat_content(data: dict[str, Any]) -> str:
     if not isinstance(content, str):
         raise SiliconFlowError(f"Unexpected chat content: {content}")
     return content
+
+
+def _preprocess_image_for_ocr(image_bytes: bytes, mime_type: str) -> tuple[bytes, str]:
+    try:
+        image = Image.open(BytesIO(image_bytes))
+        image.load()
+    except Exception:
+        return image_bytes, mime_type
+
+    width, height = image.size
+    has_alpha = image.mode in {"RGBA", "LA"} or (image.mode == "P" and "transparency" in image.info)
+    is_thin = height < MIN_OCR_IMAGE_HEIGHT or (height > 0 and width / height > 8)
+    if not has_alpha and not is_thin:
+        return image_bytes, mime_type
+
+    image = ImageOps.exif_transpose(image)
+    if has_alpha:
+        background = Image.new("RGBA", image.size, "white")
+        background.alpha_composite(image.convert("RGBA"))
+        image = background.convert("RGB")
+    else:
+        image = image.convert("RGB")
+
+    width, height = image.size
+    if is_thin and height > 0:
+        scale = min(TARGET_THIN_IMAGE_HEIGHT / height, MAX_PREPROCESSED_IMAGE_WIDTH / width)
+        if scale > 1:
+            image = image.resize((max(1, int(width * scale)), max(1, int(height * scale))), Image.Resampling.LANCZOS)
+
+        pad_x = 32
+        pad_y = max(24, (MIN_OCR_IMAGE_HEIGHT - image.height + 1) // 2)
+        image = ImageOps.expand(image, border=(pad_x, pad_y, pad_x, pad_y), fill="white")
+
+    output = BytesIO()
+    image.save(output, format="JPEG", quality=92, optimize=True)
+    return output.getvalue(), "image/jpeg"
 
 
 def _encode_multipart(fields: dict[str, str], files: dict[str, Path], boundary: str) -> bytes:

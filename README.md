@@ -41,7 +41,7 @@ setx SILICONFLOW_BASE_URL "https://api.siliconflow.cn/v1"
 无需安装也可以直接运行：
 
 ```bash
-python3 -m siliconflow_ocr.cli image ./screenshot.jpg --prompt "提取图片中的所有文字，并保持原始换行"
+python3 -m siliconflow_ocr.cli image ./screenshot.jpg
 python3 -m siliconflow_ocr.cli audio ./sample.wav
 ```
 
@@ -79,7 +79,6 @@ from siliconflow_ocr import recognize_image, transcribe_audio
 
 image_text = recognize_image(
     "./screenshot.jpg",
-    prompt="提取图片中的所有文字，并保持原始换行。",
 )
 print(image_text)
 
@@ -96,7 +95,6 @@ client = SiliconFlowClient()
 
 image_text = client.recognize_image(
     "./screenshot.jpg",
-    prompt="提取图片中的所有文字，并保持原始换行。",
 )
 print(image_text)
 

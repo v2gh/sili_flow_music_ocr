@@ -1,6 +1,9 @@
 import base64
 import json
+from io import BytesIO
 from pathlib import Path
+
+from PIL import Image
 
 from siliconflow_ocr.client import _encode_multipart, _extract_chat_content, SiliconFlowClient
 from siliconflow_ocr import recognize_image, transcribe_audio
@@ -25,6 +28,19 @@ def test_http_image_url_is_kept():
     url = "https://example.com/image.jpg"
 
     assert SiliconFlowClient._image_to_url(url) == url
+
+
+def test_thin_local_image_is_preprocessed_for_ocr(tmp_path: Path):
+    image = tmp_path / "thin.png"
+    source = Image.new("RGBA", (1050, 42), (255, 255, 255, 0))
+    source.save(image)
+
+    data_url = SiliconFlowClient._image_to_url(image)
+    header, encoded = data_url.split(",", 1)
+    processed = Image.open(BytesIO(base64.b64decode(encoded)))
+
+    assert header == "data:image/jpeg;base64"
+    assert processed.height >= 256
 
 
 def test_encode_multipart_contains_model_and_file(tmp_path: Path):
@@ -57,6 +73,7 @@ def test_payload_shape_for_image_request(monkeypatch):
     assert client.recognize_image("https://example.com/a.jpg", prompt="看图") == "ok"
 
     assert captured["path"] == "/chat/completions"
+    assert captured["payload"]["temperature"] == 0.0
     assert json.dumps(captured["payload"], ensure_ascii=False)
 
 
@@ -67,13 +84,13 @@ def test_function_api_uses_client(monkeypatch):
             self.base_url = base_url
             self.timeout = timeout
 
-        def recognize_image(self, image, prompt, model, detail, max_tokens):
-            return f"image:{image}:{prompt}:{model}:{detail}:{max_tokens}"
+        def recognize_image(self, image, prompt, model, detail, max_tokens, temperature):
+            return f"image:{image}:{prompt}:{model}:{detail}:{max_tokens}:{temperature}"
 
         def transcribe_audio(self, audio_path, model):
             return f"audio:{audio_path}:{model}"
 
     monkeypatch.setattr("siliconflow_ocr.api.SiliconFlowClient", FakeClient)
 
-    assert recognize_image("x.png", prompt="p", model="m", detail="low", max_tokens=12) == "image:x.png:p:m:low:12"
+    assert recognize_image("x.png", prompt="p", model="m", detail="low", max_tokens=12) == "image:x.png:p:m:low:12:0.0"
     assert transcribe_audio("x.wav", model="a") == "audio:x.wav:a"

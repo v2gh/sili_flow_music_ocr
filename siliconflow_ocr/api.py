@@ -11,6 +11,7 @@ def recognize_image(
     model: str | None = None,
     detail: str = "high",
     max_tokens: int = 2048,
+    temperature: float = 0.0,
     api_key: str | None = None,
     base_url: str | None = None,
     timeout: int = 120,
@@ -24,6 +25,7 @@ def recognize_image(
         model=model,
         detail=detail,
         max_tokens=max_tokens,
+        temperature=temperature,
     )
 
 

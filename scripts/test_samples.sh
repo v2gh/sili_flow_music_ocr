@@ -20,9 +20,7 @@ python3 scripts/create_samples.py >/dev/null
 
 echo "== Image OCR =="
 python3 -m siliconflow_ocr.cli image samples/test_ocr.png \
-  --model "${SILICONFLOW_VISION_MODEL:-deepseek-ai/DeepSeek-OCR}" \
-  --prompt "<image>
-Extract all readable text. Preserve the original order, line breaks, and punctuation. Do not add explanations."
+  --model "${SILICONFLOW_VISION_MODEL:-deepseek-ai/DeepSeek-OCR}"
 
 echo
 echo "== Audio Transcription =="

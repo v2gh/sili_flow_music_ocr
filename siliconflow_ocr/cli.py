@@ -41,6 +41,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Image detail level.",
     )
     image_parser.add_argument("--max-tokens", type=int, default=2048, help="Maximum output tokens.")
+    image_parser.add_argument(
+        "--temperature",
+        type=float,
+        default=0.0,
+        help="Sampling temperature. Defaults to 0.0 for deterministic OCR.",
+    )
 
     audio_parser = subparsers.add_parser("audio", help="Transcribe a local audio file.")
     audio_parser.add_argument("audio", help="Audio file path.")
@@ -56,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
             model=args.model,
             detail=args.detail,
             max_tokens=args.max_tokens,
+            temperature=args.temperature,
         )
     else:
         result = client.transcribe_audio(args.audio, model=args.model)
