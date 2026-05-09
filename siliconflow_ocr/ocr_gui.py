@@ -12,6 +12,7 @@ from PyQt5.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QIcon, QImage, QKeySequence, QPixmap
 from PyQt5.QtWidgets import (
     QApplication,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -28,10 +29,19 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .client import DEFAULT_IMAGE_PROMPT, DEFAULT_VISION_MODEL, SiliconFlowClient
+from .client import DEFAULT_VISION_MODEL, SiliconFlowClient
 
 
-DEFAULT_PROMPT = DEFAULT_IMAGE_PROMPT
+PROMPT_PRESETS = {
+    "document": "<image>\n<|grounding|>Convert the document to markdown.",
+    "other image": "<image>\n<|grounding|>OCR this image.",
+    "without layouts": "<image>\nFree OCR.",
+    "figures in document": "<image>\nParse the figure.",
+    "general": "<image>\nDescribe this image in detail.",
+    "rec": "<image>\nLocate <|ref|>xxxx<|/ref|> in the image.",
+}
+DEFAULT_PROMPT_PRESET = "general"
+DEFAULT_PROMPT = PROMPT_PRESETS[DEFAULT_PROMPT_PRESET]
 DEFAULT_GUI_TIMEOUT = 45
 DEFAULT_MAX_IMAGE_SIDE = 800
 DEFAULT_GUI_MAX_TOKENS = 512
@@ -56,6 +66,7 @@ class OcrGui(QMainWindow):
         self.ocr_started_at = 0.0
 
         self.model_input = QLineEdit(os.getenv("SILICONFLOW_VISION_MODEL") or DEFAULT_VISION_MODEL)
+        self.prompt_preset_combo = QComboBox()
         self.prompt_input = QLineEdit(DEFAULT_PROMPT)
         self.preview_label = QLabel("Paste an image with Ctrl+V")
         self.result_text = QPlainTextEdit()
@@ -95,6 +106,11 @@ class OcrGui(QMainWindow):
         root_layout.addLayout(toolbar)
 
         prompt_row = QHBoxLayout()
+        prompt_row.addWidget(QLabel("Preset"))
+        self.prompt_preset_combo.addItems(PROMPT_PRESETS.keys())
+        self.prompt_preset_combo.setCurrentText(DEFAULT_PROMPT_PRESET)
+        self.prompt_preset_combo.setMinimumWidth(170)
+        prompt_row.addWidget(self.prompt_preset_combo)
         prompt_row.addWidget(QLabel("Prompt"))
         prompt_row.addWidget(self.prompt_input, 1)
         root_layout.addLayout(prompt_row)
@@ -122,8 +138,14 @@ class OcrGui(QMainWindow):
         self.ocr_finished.connect(self._show_result)
         self.ocr_failed.connect(self._show_error)
         self.progress_timer.timeout.connect(self._update_progress)
+        self.prompt_preset_combo.currentTextChanged.connect(self._apply_prompt_preset)
         shortcut = QShortcut(QKeySequence.Paste, self, activated=self.paste_image)
         shortcut.setContext(Qt.ApplicationShortcut)
+
+    def _apply_prompt_preset(self, preset: str) -> None:
+        prompt = PROMPT_PRESETS.get(preset)
+        if prompt:
+            self.prompt_input.setText(prompt)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
         if event.type() == QEvent.KeyPress and self.isActiveWindow():

@@ -154,9 +154,21 @@ ocr-gui
 使用方式：
 
 - 先复制一张图片到系统剪贴板。
+- 在 `Preset` 下拉栏选择 prompt 类型，默认是 `general`。
 - 在窗口里按 `Ctrl+V`，或点击 `Paste Image`。
 - 工具会自动调用硅基流动 OCR，并在右侧显示识别结果。
 - 如果剪贴板图片不可用，也可以点击 `Open Image` 选择图片文件。
+
+GUI prompt 预设：
+
+- `document`: `<image>\n<|grounding|>Convert the document to markdown.`
+- `other image`: `<image>\n<|grounding|>OCR this image.`
+- `without layouts`: `<image>\nFree OCR.`
+- `figures in document`: `<image>\nParse the figure.`
+- `general`: `<image>\nDescribe this image in detail.`
+- `rec`: `<image>\nLocate <|ref|>xxxx<|/ref|> in the image.`
+
+选择预设会自动填充 Prompt 文本框；也可以手动修改 Prompt 后再识别。
 
 GUI 性能相关环境变量：
 
