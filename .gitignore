@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.env
+.codex
+.venv/
+venv/
+build/
+dist/
+core
+core.*
+scripts/codex_notify_linux.sh
+samples/test_ocr_1.png

@@ -1,0 +1,161 @@
+# SiliconFlow 图像识别与音频识别接入
+
+这个项目提供一个轻量 Python 客户端和 CLI，用硅基流动 API 完成：
+
+- 图像识别/OCR/图片理解：调用 `/v1/chat/completions`，按 VLM 的 `image_url` 消息格式传图。
+- 音频识别/语音转文本：调用 `/v1/audio/transcriptions`，上传 multipart 音频文件。
+
+## 配置
+
+```bash
+cp .env.example .env
+export SILICON_API_TOKEN=你的硅基流动 API Key
+export SILICONFLOW_BASE_URL=https://api.siliconflow.cn/v1
+```
+
+默认模型：
+
+- 图像：`deepseek-ai/DeepSeek-OCR`
+- 音频：`FunAudioLLM/SenseVoiceSmall`
+
+如果你的账号区域是国际站，可以把 `SILICONFLOW_BASE_URL` 改为 `https://api.siliconflow.com/v1`。
+
+## 命令行使用
+
+无需安装也可以直接运行：
+
+```bash
+python3 -m siliconflow_ocr.cli image ./score.jpg --prompt "识别这张乐谱里的文字、拍号、调号和音符信息"
+python3 -m siliconflow_ocr.cli audio ./sample.wav
+```
+
+如果当前机器设置的代理无法访问硅基流动，可以临时绕过代理：
+
+```bash
+env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
+  python3 -m siliconflow_ocr.cli image ./score.jpg
+```
+
+也可以安装成本地命令：
+
+```bash
+python3 -m pip install -e .
+ocr image ./score.jpg
+ocr audio ./sample.wav
+```
+
+## 代码调用
+
+函数式 API，适合其他 Python 项目直接调用：
+
+```python
+from siliconflow_ocr import recognize_image, transcribe_audio
+
+image_text = recognize_image(
+    "./score.jpg",
+    prompt="请识别图片中的乐谱内容，并输出结构化摘要。",
+)
+print(image_text)
+
+transcript = transcribe_audio("./sample.wav")
+print(transcript)
+```
+
+客户端 API，适合复用连接配置：
+
+```python
+from siliconflow_ocr import SiliconFlowClient
+
+client = SiliconFlowClient()
+
+image_text = client.recognize_image(
+    "./score.jpg",
+    prompt="请识别图片中的乐谱内容，并输出结构化摘要。",
+)
+print(image_text)
+
+transcript = client.transcribe_audio("./sample.wav")
+print(transcript)
+```
+
+`SiliconFlowClient()` 默认读取：
+
+- `SILICON_API_TOKEN`
+- 兼容旧变量：`SILICONFLOW_API_KEY`
+- `SILICONFLOW_BASE_URL`
+- `SILICONFLOW_VISION_MODEL`
+- `SILICONFLOW_AUDIO_MODEL`
+
+## 测试脚本
+
+端到端测试 CLI：
+
+```bash
+bash scripts/test_samples.sh
+```
+
+端到端测试 Python API：
+
+```bash
+bash scripts/test_python_api.sh
+```
+
+两个脚本都会：
+
+- `source ~/.zshrc`
+- 检查 `SILICON_API_TOKEN`
+- 临时 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY`
+- 生成 `samples/test_ocr.png`
+- 调用硅基流动完成图片识别和音频识别
+
+## 图片粘贴 OCR GUI
+
+启动桌面工具：
+
+```bash
+bash scripts/run_ocr_gui.sh
+```
+
+使用方式：
+
+- 先复制一张图片到系统剪贴板。
+- 在窗口里按 `Ctrl+V`，或点击 `Paste Image`。
+- 工具会自动调用硅基流动 OCR，并在右侧显示识别结果。
+- 如果剪贴板图片不可用，也可以点击 `Open Image` 选择图片文件。
+
+GUI 性能相关环境变量：
+
+- `SILICONFLOW_GUI_TIMEOUT`：GUI OCR 请求超时秒数，默认 `45`。
+- `SILICONFLOW_GUI_MAX_IMAGE_SIDE`：上传前图片最长边，默认 `800`，会缩小大截图以减少 base64 上传和模型处理时间。
+- `SILICONFLOW_GUI_MAX_TOKENS`：OCR 输出 token 上限，默认 `512`。
+
+也可以安装后直接运行：
+
+```bash
+python3 -m pip install -e .
+ocr-gui
+```
+
+## 常见参数
+
+图像识别：
+
+```bash
+python3 -m siliconflow_ocr.cli image ./image.png \
+  --model deepseek-ai/DeepSeek-OCR \
+  --detail high \
+  --max-tokens 2048 \
+  --prompt "提取图片中的所有文字"
+```
+
+音频识别：
+
+```bash
+python3 -m siliconflow_ocr.cli audio ./voice.mp3 \
+  --model FunAudioLLM/SenseVoiceSmall
+```
+
+## 官方文档依据
+
+- Vision 文档：VLM 通过 `/chat/completions` 接收图片 URL 或 base64 data URL。
+- Audio transcription 文档：语音转文本接口是 `POST /audio/transcriptions`，表单字段包含 `file` 和 `model`。
