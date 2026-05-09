@@ -22,7 +22,7 @@ echo "== Image OCR =="
 python3 -m siliconflow_ocr.cli image samples/test_ocr.png \
   --model "${SILICONFLOW_VISION_MODEL:-deepseek-ai/DeepSeek-OCR}" \
   --prompt "<image>
-Free OCR. Extract all visible text and summarize the music notation."
+Extract all readable text. Preserve the original order, line breaks, and punctuation. Do not add explanations."
 
 echo
 echo "== Audio Transcription =="

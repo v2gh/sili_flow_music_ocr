@@ -3,7 +3,13 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .client import DEFAULT_AUDIO_MODEL, DEFAULT_BASE_URL, DEFAULT_VISION_MODEL, SiliconFlowClient
+from .client import (
+    DEFAULT_AUDIO_MODEL,
+    DEFAULT_BASE_URL,
+    DEFAULT_IMAGE_PROMPT,
+    DEFAULT_VISION_MODEL,
+    SiliconFlowClient,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     image_parser.add_argument("image", help="Image path, image URL, or data URL.")
     image_parser.add_argument(
         "--prompt",
-        default="请识别图片中的内容，重点提取文字、乐谱信息和可见结构。",
+        default=DEFAULT_IMAGE_PROMPT,
         help="Prompt sent with the image.",
     )
     image_parser.add_argument("--model", default=DEFAULT_VISION_MODEL, help="Vision model name.")

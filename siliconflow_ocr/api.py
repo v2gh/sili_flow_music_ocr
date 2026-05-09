@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .client import SiliconFlowClient
+from .client import DEFAULT_IMAGE_PROMPT, SiliconFlowClient
 
 
 def recognize_image(
     image: str | Path,
-    prompt: str = "请识别图片中的内容，重点提取文字、乐谱信息和可见结构。",
+    prompt: str = DEFAULT_IMAGE_PROMPT,
     model: str | None = None,
     detail: str = "high",
     max_tokens: int = 2048,

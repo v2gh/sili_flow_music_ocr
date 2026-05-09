@@ -41,7 +41,7 @@ setx SILICONFLOW_BASE_URL "https://api.siliconflow.cn/v1"
 无需安装也可以直接运行：
 
 ```bash
-python3 -m siliconflow_ocr.cli image ./score.jpg --prompt "识别这张乐谱里的文字、拍号、调号和音符信息"
+python3 -m siliconflow_ocr.cli image ./screenshot.jpg --prompt "提取图片中的所有文字，并保持原始换行"
 python3 -m siliconflow_ocr.cli audio ./sample.wav
 ```
 
@@ -49,7 +49,7 @@ python3 -m siliconflow_ocr.cli audio ./sample.wav
 
 ```bash
 env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY \
-  python3 -m siliconflow_ocr.cli image ./score.jpg
+  python3 -m siliconflow_ocr.cli image ./screenshot.jpg
 ```
 
 也可以安装成本地命令：
@@ -58,7 +58,7 @@ Linux/macOS:
 
 ```bash
 python3 -m pip install -e .
-ocr image ./score.jpg
+ocr image ./screenshot.jpg
 ocr audio ./sample.wav
 ```
 
@@ -66,7 +66,7 @@ Windows PowerShell:
 
 ```powershell
 python -m pip install -e .
-ocr image .\score.jpg
+ocr image .\screenshot.jpg
 ocr audio .\sample.wav
 ```
 
@@ -78,8 +78,8 @@ ocr audio .\sample.wav
 from siliconflow_ocr import recognize_image, transcribe_audio
 
 image_text = recognize_image(
-    "./score.jpg",
-    prompt="请识别图片中的乐谱内容，并输出结构化摘要。",
+    "./screenshot.jpg",
+    prompt="提取图片中的所有文字，并保持原始换行。",
 )
 print(image_text)
 
@@ -95,8 +95,8 @@ from siliconflow_ocr import SiliconFlowClient
 client = SiliconFlowClient()
 
 image_text = client.recognize_image(
-    "./score.jpg",
-    prompt="请识别图片中的乐谱内容，并输出结构化摘要。",
+    "./screenshot.jpg",
+    prompt="提取图片中的所有文字，并保持原始换行。",
 )
 print(image_text)
 

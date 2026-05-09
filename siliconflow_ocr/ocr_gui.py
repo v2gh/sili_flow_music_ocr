@@ -28,10 +28,10 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .client import DEFAULT_VISION_MODEL, SiliconFlowClient
+from .client import DEFAULT_IMAGE_PROMPT, DEFAULT_VISION_MODEL, SiliconFlowClient
 
 
-DEFAULT_PROMPT = "请识别图片中的全部文字，并保留原有换行。"
+DEFAULT_PROMPT = DEFAULT_IMAGE_PROMPT
 DEFAULT_GUI_TIMEOUT = 45
 DEFAULT_MAX_IMAGE_SIDE = 800
 DEFAULT_GUI_MAX_TOKENS = 512
