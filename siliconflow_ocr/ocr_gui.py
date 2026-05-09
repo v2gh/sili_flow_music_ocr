@@ -40,7 +40,7 @@ PROMPT_PRESETS = {
     "general": "<image>\nDescribe this image in detail.",
     "rec": "<image>\nLocate <|ref|>xxxx<|/ref|> in the image.",
 }
-DEFAULT_PROMPT_PRESET = "general"
+DEFAULT_PROMPT_PRESET = "without layouts"
 DEFAULT_PROMPT = PROMPT_PRESETS[DEFAULT_PROMPT_PRESET]
 DEFAULT_GUI_TIMEOUT = 45
 DEFAULT_MAX_IMAGE_SIDE = 800

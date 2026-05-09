@@ -154,7 +154,7 @@ ocr-gui
 使用方式：
 
 - 先复制一张图片到系统剪贴板。
-- 在 `Preset` 下拉栏选择 prompt 类型，默认是 `general`。
+- 在 `Preset` 下拉栏选择 prompt 类型，默认是 `without layouts`。
 - 在窗口里按 `Ctrl+V`，或点击 `Paste Image`。
 - 工具会自动调用硅基流动 OCR，并在右侧显示识别结果。
 - 如果剪贴板图片不可用，也可以点击 `Open Image` 选择图片文件。
