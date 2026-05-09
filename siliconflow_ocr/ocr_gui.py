@@ -21,7 +21,6 @@ from PyQt5.QtWidgets import (
     QMessageBox,
     QPushButton,
     QPlainTextEdit,
-    QShortcut,
     QSizePolicy,
     QSplitter,
     QStatusBar,
@@ -70,7 +69,6 @@ class OcrGui(QMainWindow):
         self.prompt_input = QLineEdit(DEFAULT_PROMPT)
         self.preview_label = QLabel("Paste an image with Ctrl+V")
         self.result_text = QPlainTextEdit()
-        self.result_text.setReadOnly(True)
         self.paste_button = QPushButton("Paste Image")
         self.open_button = QPushButton("Open Image")
         self.recognize_button = QPushButton("Recognize")
@@ -80,6 +78,7 @@ class OcrGui(QMainWindow):
         self._build_ui()
         self._wire_events()
         QApplication.instance().installEventFilter(self)
+        self.preview_label.installEventFilter(self)
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -117,9 +116,11 @@ class OcrGui(QMainWindow):
 
         splitter = QSplitter(Qt.Horizontal)
         self.preview_label.setAlignment(Qt.AlignCenter)
+        self.preview_label.setFocusPolicy(Qt.StrongFocus)
         self.preview_label.setMinimumWidth(320)
         self.preview_label.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.preview_label.setStyleSheet("QLabel { border: 1px solid #c8c8c8; background: #f7f7f7; }")
+        self.preview_label.setToolTip("Click or hover here, then press Ctrl+V to paste an image.")
         self.result_text.setPlaceholderText("OCR result")
         splitter.addWidget(self.preview_label)
         splitter.addWidget(self.result_text)
@@ -139,8 +140,6 @@ class OcrGui(QMainWindow):
         self.ocr_failed.connect(self._show_error)
         self.progress_timer.timeout.connect(self._update_progress)
         self.prompt_preset_combo.currentTextChanged.connect(self._apply_prompt_preset)
-        shortcut = QShortcut(QKeySequence.Paste, self, activated=self.paste_image)
-        shortcut.setContext(Qt.ApplicationShortcut)
 
     def _apply_prompt_preset(self, preset: str) -> None:
         prompt = PROMPT_PRESETS.get(preset)
@@ -148,12 +147,26 @@ class OcrGui(QMainWindow):
             self.prompt_input.setText(prompt)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802
+        if obj is self.preview_label and event.type() in {QEvent.MouseButtonPress, QEvent.Enter}:
+            self.preview_label.setFocus(Qt.MouseFocusReason)
+
         if event.type() == QEvent.KeyPress and self.isActiveWindow():
-            is_paste = event.matches(QKeySequence.Paste)
-            if is_paste:
+            if event.matches(QKeySequence.Paste) and self._should_paste_image_on_shortcut():
                 self.paste_image()
                 return True
         return super().eventFilter(obj, event)
+
+    def _should_paste_image_on_shortcut(self) -> bool:
+        focus = QApplication.focusWidget()
+        if isinstance(focus, (QLineEdit, QPlainTextEdit)):
+            return False
+        if focus is self.preview_label:
+            return True
+        return self._cursor_over_preview()
+
+    def _cursor_over_preview(self) -> bool:
+        cursor_pos = self.preview_label.mapFromGlobal(self.cursor().pos())
+        return self.preview_label.rect().contains(cursor_pos)
 
     def paste_image(self) -> None:
         clipboard = QApplication.clipboard()
